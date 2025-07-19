@@ -25,12 +25,41 @@ async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
+
+    const db = client.db('looplate');
+    const donationCollection = db.collection('donations');
+    const userCollection=db.collection('users')
+
+    app.get('/fourcard', async (req, res) => {
+      const donations = await donationCollection.find({ isFeatured: true }).limit(4).toArray();
+      res.send(donations);
+    });
+
+    // user checking and updateing
+    app.post("/users", async (req, res) => {
+      const email = req.body.email;
+      const userExists = await userCollection.findOne({ email });
+      if (userExists) {
+        return res
+          .status(200)
+          .send({ message: "user already exist ", inserted: false });
+      }
+      const user = req.body;
+      const result = await userCollection.insertOne(user);
+      res.send(result);
+    });
+    
+
+
+
+
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
   } finally {
     // Ensures that the client will close when you finish/error
-    await client.close();
+    // await client.close();
   }
 }
 run().catch(console.dir);
