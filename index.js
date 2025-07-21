@@ -9,7 +9,7 @@ const jwt = require("jsonwebtoken");
 app.use(cors());
 app.use(express.json());
 
-const { MongoClient, ServerApiVersion , ObjectId } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@jhank.0gkcofh.mongodb.net/?retryWrites=true&w=majority&appName=Jhank`;
 
@@ -42,7 +42,7 @@ async function run() {
     const db = client.db("looplate");
     const donationsCollection = db.collection("donations");
     const userCollection = db.collection("users");
-
+    /* landing page feature section  */
     app.get("/fourcard", async (req, res) => {
       const donations = await donationsCollection
         .find({ isFeatured: true })
@@ -65,7 +65,7 @@ async function run() {
       res.send(result);
     });
 
-    // Login বা register route এ
+    // Jwt from login and res page
     app.post("/jwt", (req, res) => {
       const user = req.body; // { email: "user@gmail.com" }
       const token = jwt.sign(user, process.env.JWT_SECRET, {
@@ -75,11 +75,6 @@ async function run() {
       console.log(process.env.JWT_SECRET);
     });
 
-    // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
-    console.log(
-      "Pinged your deployment. You successfully connected to MongoDB!"
-    );
     /* checking by user email that he is admin or not  */
     app.get("/users/:email/role", async (req, res) => {
       try {
@@ -112,11 +107,53 @@ async function run() {
         res.status(500).send({ error: "Something went wrong" });
       }
     });
-    // GET: All donations by logged-in user's email
+    // GET: for showing data on my donation page
     app.get("/donations", async (req, res) => {
       const email = req.query.email;
       const result = await donationsCollection.find({ email }).toArray();
       res.send(result);
+    });
+    //  For donation update page
+    app.get("/donations/:id", async (req, res) => {
+      const id = req.params.id;
+      const result = await donationsCollection.findOne({
+        _id: new ObjectId(id),
+      });
+      res.send(result);
+    });
+
+    //  For donation update page (patch req)
+    app.patch("/donations/:id", async (req, res) => {
+      const id = req.params.id;
+      const updateData = req.body;
+
+      try {
+        const result = await donationsCollection.updateOne(
+          { _id: new ObjectId(id) },
+          {
+            $set: {
+              title: updateData.title,
+              food_type: updateData.food_type,
+              quantity: updateData.quantity,
+              pickup_time: updateData.pickup_time,
+              location: updateData.location,
+              image: updateData.image,
+            },
+          }
+        );
+
+        if (result.modifiedCount > 0) {
+          res.send({ success: true, message: "Donation updated successfully" });
+        } else {
+          res.send({
+            success: false,
+            message: "No changes made or donation not found",
+          });
+        }
+      } catch (error) {
+        console.error("Error updating donation:", error);
+        res.status(500).send({ success: false, message: "Server error" });
+      }
     });
 
     // DELETE: Remove a donation by ID
@@ -127,6 +164,12 @@ async function run() {
       });
       res.send(result);
     });
+
+    // Send a ping to confirm a successful connection
+    await client.db("admin").command({ ping: 1 });
+    console.log(
+      "Pinged your deployment. You successfully connected to MongoDB!"
+    );
   } finally {
     // Ensures that the client will close when you finish/error
     // await client.close();
