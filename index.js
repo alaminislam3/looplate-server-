@@ -9,7 +9,7 @@ const jwt = require("jsonwebtoken");
 app.use(cors());
 app.use(express.json());
 
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion , ObjectId } = require("mongodb");
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@jhank.0gkcofh.mongodb.net/?retryWrites=true&w=majority&appName=Jhank`;
 
@@ -40,11 +40,11 @@ async function run() {
     await client.connect();
 
     const db = client.db("looplate");
-    const donationCollection = db.collection("donations");
+    const donationsCollection = db.collection("donations");
     const userCollection = db.collection("users");
 
     app.get("/fourcard", async (req, res) => {
-      const donations = await donationCollection
+      const donations = await donationsCollection
         .find({ isFeatured: true })
         .limit(4)
         .toArray();
@@ -80,6 +80,53 @@ async function run() {
     console.log(
       "Pinged your deployment. You successfully connected to MongoDB!"
     );
+    /* checking by user email that he is admin or not  */
+    app.get("/users/:email/role", async (req, res) => {
+      try {
+        const email = req.params.email;
+
+        if (!email) {
+          return res.status(400).send({ message: "Email is required" });
+        }
+
+        const user = await userCollection.findOne({ email });
+
+        if (!user) {
+          return res.status(404).send({ message: "User not found" });
+        }
+
+        res.send({ role: user.role || "user" });
+      } catch (error) {
+        console.error("Error getting user role:", error);
+        res.status(500).send({ message: "Failed to get role" });
+      }
+    });
+    /* For resturent add donation page  */
+    app.post("/donations", async (req, res) => {
+      try {
+        const donation = req.body;
+        const result = await donationsCollection.insertOne(donation);
+        res.send(result);
+      } catch (error) {
+        console.error("Failed to insert donation:", error);
+        res.status(500).send({ error: "Something went wrong" });
+      }
+    });
+    // GET: All donations by logged-in user's email
+    app.get("/donations", async (req, res) => {
+      const email = req.query.email;
+      const result = await donationsCollection.find({ email }).toArray();
+      res.send(result);
+    });
+
+    // DELETE: Remove a donation by ID
+    app.delete("/donations/:id", async (req, res) => {
+      const id = req.params.id;
+      const result = await donationsCollection.deleteOne({
+        _id: new ObjectId(id),
+      });
+      res.send(result);
+    });
   } finally {
     // Ensures that the client will close when you finish/error
     // await client.close();
