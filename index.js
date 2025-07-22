@@ -46,7 +46,7 @@ async function run() {
     app.get("/fourcard", async (req, res) => {
       const donations = await donationsCollection
         .find({ isFeatured: true })
-        .limit(4)
+        .limit(5)
         .toArray();
       res.send(donations);
     });
@@ -108,11 +108,32 @@ async function run() {
       }
     });
     // Restaurant : for showing data on my donation page
+    // app.get("/donations", async (req, res) => {
+    //   const email = req.query.email;
+    //   const result = await donationsCollection.find({ email }).toArray();
+    //   res.send(result);
+    // });
+    /* Important :  Restaurant + Admin : Here you getting restaurant donation page data + admin Feature donation data 
+    #MAKE YOUR CODE DRY */
     app.get("/donations", async (req, res) => {
       const email = req.query.email;
-      const result = await donationsCollection.find({ email }).toArray();
+    
+      let query = {};
+    
+      if (email) {
+        query.email = email;
+      } else {
+        query.status = "Verified";
+      }
+    
+      const result = await donationsCollection.find(query).toArray();
       res.send(result);
     });
+    
+
+
+
+
     //  For donation update page
     app.get("/donations/:id", async (req, res) => {
       const id = req.params.id;
@@ -221,6 +242,22 @@ async function run() {
       const result = await userCollection.deleteOne({ _id: new ObjectId(id) });
       res.send(result);
     });
+
+    // ADmin : make is feature true on Feature donation page 
+    app.patch("/donations/feature/:id", async (req, res) => {
+      const id = req.params.id;
+      try {
+        const filter = { _id: new ObjectId(id) };
+        const updateDoc = {
+          $set: { isFeatured: true }
+        };
+        const result = await donationsCollection.updateOne(filter, updateDoc);
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ message: "Failed to feature donation", error });
+      }
+    });
+    
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
