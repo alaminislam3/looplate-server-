@@ -107,7 +107,7 @@ async function run() {
         res.status(500).send({ error: "Something went wrong" });
       }
     });
-    // GET: for showing data on my donation page
+    // Restaurant : for showing data on my donation page
     app.get("/donations", async (req, res) => {
       const email = req.query.email;
       const result = await donationsCollection.find({ email }).toArray();
@@ -164,7 +164,7 @@ async function run() {
       });
       res.send(result);
     });
-    // Get data for manage donation page (admin)
+    // Admin:  data for manage donation page
     app.get("/donations-with-quantity", async (req, res) => {
       try {
         const result = await donationsCollection
@@ -195,6 +195,31 @@ async function run() {
       } catch (error) {
         res.status(500).send({ message: "Failed to update status", error });
       }
+    });
+
+    // Admin: manage user page
+   app.get("/users", async (req, res) => {
+      const result = await userCollection.find().toArray();
+      res.send(result);
+    });
+
+    // Admin: manage user page role update
+    app.patch("/users/role/:id", async (req, res) => {
+      const id = req.params.id;
+      const { role } = req.body;
+
+      const result = await userCollection.updateOne(
+        { _id: new ObjectId(id) },
+        { $set: { role: role } }
+      );
+      res.send(result);
+    });
+
+    // Admin: manage user page delete role
+    app.delete("/users/:id", async (req, res) => {
+      const id = req.params.id;
+      const result = await userCollection.deleteOne({ _id: new ObjectId(id) });
+      res.send(result);
     });
 
     // Send a ping to confirm a successful connection
