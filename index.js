@@ -42,6 +42,7 @@ async function run() {
     const db = client.db("looplate");
     const donationsCollection = db.collection("donations");
     const userCollection = db.collection("users");
+    const donationRequestsCollection =db.collection("donationReq")
     /* landing page feature section  */
     app.get("/fourcard", async (req, res) => {
       const donations = await donationsCollection
@@ -113,26 +114,22 @@ async function run() {
     //   const result = await donationsCollection.find({ email }).toArray();
     //   res.send(result);
     // });
-    /* Important :  Restaurant + Admin : Here you getting restaurant donation page data + admin Feature donation data 
+    /* Important :  Restaurant + Admin + ALL USER : Here you getting restaurant donation page data + admin Feature donation data both + all donation page 
     #MAKE YOUR CODE DRY */
     app.get("/donations", async (req, res) => {
       const email = req.query.email;
-    
+
       let query = {};
-    
+
       if (email) {
         query.email = email;
       } else {
         query.status = "Verified";
       }
-    
+
       const result = await donationsCollection.find(query).toArray();
       res.send(result);
     });
-    
-
-
-
 
     //  For donation update page
     app.get("/donations/:id", async (req, res) => {
@@ -219,7 +216,7 @@ async function run() {
     });
 
     // Admin: manage user page
-   app.get("/users", async (req, res) => {
+    app.get("/users", async (req, res) => {
       const result = await userCollection.find().toArray();
       res.send(result);
     });
@@ -243,18 +240,69 @@ async function run() {
       res.send(result);
     });
 
-    // ADmin : make is feature true on Feature donation page 
+    // ADmin : make is feature true on Feature donation page
     app.patch("/donations/feature/:id", async (req, res) => {
       const id = req.params.id;
       try {
         const filter = { _id: new ObjectId(id) };
         const updateDoc = {
-          $set: { isFeatured: true }
+          $set: { isFeatured: true },
         };
         const result = await donationsCollection.updateOne(filter, updateDoc);
         res.send(result);
       } catch (error) {
         res.status(500).send({ message: "Failed to feature donation", error });
+      }
+    });
+    // Request donation model *
+    // Node.js (Express.js example)
+    app.post("/donation-requests", async (req, res) => {
+      const request = req.body;
+      const result = await donationRequestsCollection.insertOne(request);
+      res.send(result);
+    });
+    // post a review 
+    app.post("/reviews", async (req, res) => {
+      try {
+        const review = req.body;
+        const result = await db.collection("reviews").insertOne(review);
+        res.send(result);
+      } catch (err) {
+        res.status(500).send({ error: "Failed to post review" });
+      }
+    });
+    // review 
+    app.get("/reviews", async (req, res) => {
+      const { donationId } = req.query;
+      try {
+        const reviews = await db
+          .collection("reviews")
+          .find({ donationId })
+          .toArray();
+        res.send(reviews);
+      } catch (err) {
+        res.status(500).send({ error: "Failed to get reviews" });
+      }
+    });
+
+    //  donation details page add favourite for user + charity 
+    app.post("/favorites", async (req, res) => {
+      try {
+        const favorite = req.body;
+        // Optional: Prevent duplicate favorites by same user and donation
+        const exists = await db.collection("favorites").findOne({
+          email: favorite.email,
+          donationId: favorite.donationId
+        });
+    
+        if (exists) {
+          return res.status(400).send({ message: "Already added to favorites" });
+        }
+    
+        const result = await db.collection("favorites").insertOne(favorite);
+        res.send(result);
+      } catch (err) {
+        res.status(500).send({ error: "Failed to add favorite" });
       }
     });
     
