@@ -164,6 +164,38 @@ async function run() {
       });
       res.send(result);
     });
+    // Get data for manage donation page (admin)
+    app.get("/donations-with-quantity", async (req, res) => {
+      try {
+        const result = await donationsCollection
+          .find({ quantity: { $exists: true } }) // quantity field আছে এমন ডেটা
+          .toArray();
+
+        res.send(result);
+      } catch (error) {
+        console.error(error);
+        res.status(500).send({ message: "Server Error" });
+      }
+    });
+
+    // update donation status (verify, reject, or any other) {admin}
+    app.patch("/donations/status/:id", async (req, res) => {
+      const id = req.params.id;
+      const { status } = req.body;
+
+      try {
+        const filter = { _id: new ObjectId(id) };
+        const updateDoc = {
+          $set: {
+            status: status,
+          },
+        };
+        const result = await donationsCollection.updateOne(filter, updateDoc);
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ message: "Failed to update status", error });
+      }
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
