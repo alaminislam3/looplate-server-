@@ -473,10 +473,12 @@ async function run() {
       const id = req.params.id;
 
       try {
-        const result = await db.collection("donationReq").updateOne(
-          { _id: new ObjectId(id) }, 
-          { $set: { status: "Picked Up" } }
-        );
+        const result = await db
+          .collection("donationReq")
+          .updateOne(
+            { _id: new ObjectId(id) },
+            { $set: { status: "Picked Up" } }
+          );
 
         res.send(result);
       } catch (error) {
@@ -488,7 +490,8 @@ async function run() {
     // Get all donations with status "Picked Up"
     app.get("/donationrequests/pickedup", async (req, res) => {
       try {
-        const result = await db.collection("donationReq")
+        const result = await db
+          .collection("donationReq")
           .find({ status: "Picked Up" })
           .toArray();
         res.send(result);
@@ -508,7 +511,7 @@ async function run() {
         res.status(500).send({ error: "Failed to post review" });
       }
     });
-    // charity transaction history 
+    // charity transaction history
     app.get("/charitytransactions", async (req, res) => {
       try {
         const result = await db.collection("transactions").find().toArray();
@@ -517,7 +520,88 @@ async function run() {
         res.status(500).send({ error: "Failed to fetch transactions" });
       }
     });
+    // admin : get manage role req page data
+    app.get("/charityrequests", async (req, res) => {
+      try {
+        const result = await db.collection("charityreq").find().toArray();
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ error: "Failed to fetch role requests" });
+      }
+    });
+    // admin: handle approve and delete funtionality in maanage role req page
+    app.patch("/charityrequests/approve/:id", async (req, res) => {
+      const id = req.params.id;
+
+      try {
+        const result = await db.collection("charityreq").updateOne(
+          { _id: new ObjectId(id) },
+          {
+            $set: {
+              status: "Approved",
+            },
+          }
+        );
+
+        // ✅ ইউজারের রোলও আপডেট করো (যদি আলাদা ইউজার collection থাকে)
+        const charityRequest = await db
+          .collection("charityreq")
+          .findOne({ _id: new ObjectId(id) });
+        if (charityRequest?.email) {
+          await db
+            .collection("users")
+            .updateOne(
+              { email: charityRequest.email },
+              { $set: { role: "charity" } }
+            );
+        }
+
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ error: "Failed to approve request" });
+      }
+    });
+    // admin : delete funtionality in maanage role req page
+    app.patch("/charityreq/reject/:id", async (req, res) => {
+      const id = req.params.id;
+
+      try {
+        const result = await db.collection("charityreq").updateOne(
+          { _id: new ObjectId(id) },
+          {
+            $set: {
+              status: "Rejected",
+            },
+          }
+        );
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ error: "Failed to reject request" });
+      }
+    });
+// admin : manage req (show all charity req)
+    app.get("/admindonationrequests", async (req, res) => {
+      try {
+        const result = await db.collection("donationReq").find().toArray();
+        res.send(result);
+      } catch (err) {
+        res.status(500).send({ error: "Failed to get donation requests" });
+      }
+    });
+
+    app.delete("/admindonationrequests/:id", async (req, res) => {
+      const id = req.params.id;
+      try {
+        const result = await db.collection("donationReq").deleteOne({ _id: new ObjectId(id) });
+        res.send(result);
+      } catch (err) {
+        res.status(500).send({ error: "Failed to delete request" });
+      }
+    });
     
+    
+
+
 
 
     // Send a ping to confirm a successful connection
