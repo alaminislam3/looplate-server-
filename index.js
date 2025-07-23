@@ -407,7 +407,7 @@ async function run() {
       }
     });
 
-    // Check if customer already pay or not 
+    // Check if customer already pay or not
     app.get("/role-requests/:email", async (req, res) => {
       const email = req.params.email;
       try {
@@ -421,14 +421,40 @@ async function run() {
       }
     });
 
-    // user transaction history 
+    // user transaction history
     app.get("/transactions", async (req, res) => {
       const email = req.query.email;
       if (!email) return res.status(400).send({ error: "Email required" });
-    
-      const result = await db.collection("transactions").find({ email }).toArray();
+
+      const result = await db
+        .collection("transactions")
+        .find({ email })
+        .toArray();
       res.send(result);
     });
+
+    /* CHARITY ROLE START  */
+    //  My request page
+    app.get("/donationrequests", async (req, res) => {
+      const email = req.query.email;
+      try {
+        const result = await db.collection("donationReq").find({ email }).toArray();
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ message: "Server Error", error });
+      }
+    });
+    //charity:   my req delete 
+    app.delete("/donationrequests/:id", async (req, res) => {
+      const id = req.params.id;
+      try {
+        const result = await db.collection("donationReq").deleteOne({ _id: new ObjectId(id) });
+        res.send(result);
+      } catch (err) {
+        res.status(500).send({ error: "Failed to delete request" });
+      }
+    });
+    
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
