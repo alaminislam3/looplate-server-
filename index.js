@@ -421,6 +421,15 @@ async function run() {
       }
     });
 
+    // user transaction history 
+    app.get("/transactions", async (req, res) => {
+      const email = req.query.email;
+      if (!email) return res.status(400).send({ error: "Email required" });
+    
+      const result = await db.collection("transactions").find({ email }).toArray();
+      res.send(result);
+    });
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log(
