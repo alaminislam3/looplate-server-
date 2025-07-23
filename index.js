@@ -273,12 +273,14 @@ async function run() {
     });
     // review
     app.get("/reviews", async (req, res) => {
-      const { donationId } = req.query;
+      const { donationId, email } = req.query;
+
+      const query = {};
+      if (donationId) query.donationId = donationId;
+      if (email) query.email = email;
+
       try {
-        const reviews = await db
-          .collection("reviews")
-          .find({ donationId })
-          .toArray();
+        const reviews = await db.collection("reviews").find(query).toArray();
         res.send(reviews);
       } catch (err) {
         res.status(500).send({ error: "Failed to get reviews" });
@@ -324,6 +326,45 @@ async function run() {
         .collection("favorites")
         .deleteOne({ _id: new ObjectId(id) });
       res.send(result);
+    });
+    //  user : review data
+    app.get("/reviews/user", async (req, res) => {
+      try {
+        const userEmail = req.query.email;
+
+        if (!userEmail) {
+          return res.status(400).json({ error: "Email is required" });
+        }
+
+        const reviews = await db
+          .collection("reviews")
+          .find({ email: userEmail })
+          .toArray();
+        res.json(reviews);
+      } catch (error) {
+        console.error("Error fetching user reviews:", error);
+        res.status(500).json({ error: "Internal Server Error" });
+      }
+    });
+
+    // user : delete review from db
+    app.delete("/reviews/:id", async (req, res) => {
+      const id = req.params.id;
+
+      try {
+        const result = await db
+          .collection("reviews")
+          .deleteOne({ _id: new ObjectId(id) });
+
+        if (result.deletedCount === 0) {
+          return res.status(404).json({ error: "Review not found" });
+        }
+
+        res.send(result);
+      } catch (err) {
+        console.error("Error deleting review:", err);
+        res.status(500).send({ error: "Failed to delete review" });
+      }
     });
 
     // Send a ping to confirm a successful connection
