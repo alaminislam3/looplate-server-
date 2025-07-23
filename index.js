@@ -5,6 +5,8 @@ const cors = require("cors");
 const port = process.env.PORT || 5000;
 const jwt = require("jsonwebtoken");
 
+const stripe = require("stripe")(process.env.PAYMENT_GATEWAY_KEY);
+
 // Middleware
 app.use(cors());
 app.use(express.json());
@@ -364,6 +366,58 @@ async function run() {
       } catch (err) {
         console.error("Error deleting review:", err);
         res.status(500).send({ error: "Failed to delete review" });
+      }
+    });
+    // payment intent
+    app.post("/create-payment-intent", async (req, res) => {
+      const { amount } = req.body;
+      try {
+        const paymentIntent = await stripe.paymentIntents.create({
+          amount: parseInt(amount),
+          currency: "usd",
+          payment_method_types: ["card"],
+        });
+
+        res.json({ clientSecret: paymentIntent.client_secret });
+      } catch (error) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // user :  Charity request
+    app.post("/role-requests", async (req, res) => {
+      const roleRequest = req.body;
+      try {
+        const result = await db.collection("charityreq").insertOne(roleRequest);
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ error: "Failed to save role request." });
+      }
+    });
+    // user transaction history
+    app.post("/transactions", async (req, res) => {
+      const transaction = req.body;
+      try {
+        const result = await db
+          .collection("transactions")
+          .insertOne(transaction);
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ error: "Failed to save transaction." });
+      }
+    });
+
+    // Check if customer already pay or not 
+    app.get("/role-requests/:email", async (req, res) => {
+      const email = req.params.email;
+      try {
+        const result = await db.collection("charityreq").findOne({
+          email,
+          status: { $in: ["Pending", "Approved"] },
+        });
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ error: "Failed to fetch role request." });
       }
     });
 
