@@ -508,6 +508,17 @@ async function run() {
         res.status(500).send({ error: "Failed to post review" });
       }
     });
+    // charity transaction history 
+    app.get("/charitytransactions", async (req, res) => {
+      try {
+        const result = await db.collection("transactions").find().toArray();
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ error: "Failed to fetch transactions" });
+      }
+    });
+    
+
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
