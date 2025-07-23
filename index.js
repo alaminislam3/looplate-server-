@@ -454,6 +454,31 @@ async function run() {
         res.status(500).send({ error: "Failed to delete request" });
       }
     });
+//   Charity :  accepted donation req for charity 
+    app.get("/donationrequests/accepted", async (req, res) => {
+      const email = req.query.email;
+      const result = await db.collection("donationReq").find({ email, status: "assigned" }).toArray();
+      res.send(result);
+    }); 
+    // charity : confirm pick up 
+    app.patch("/donationrequests/pickup/:id", async (req, res) => {
+      const id = req.params.id;
+    
+      try {
+        const result = await db.collection("donationReq").updateOne(
+          { _id: new ObjectId(id) },  // ✅ এটা objectId বানানো হলো
+          { $set: { status: "Picked Up" } }
+        );
+    
+        res.send(result);
+      } catch (error) {
+        console.error("Error updating pickup status:", error);
+        res.status(500).send({ message: "Something went wrong." });
+      }
+    });
+    
+    
+    
     
 
     // Send a ping to confirm a successful connection
