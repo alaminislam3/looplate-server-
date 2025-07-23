@@ -438,48 +438,76 @@ async function run() {
     app.get("/donationrequests", async (req, res) => {
       const email = req.query.email;
       try {
-        const result = await db.collection("donationReq").find({ email }).toArray();
+        const result = await db
+          .collection("donationReq")
+          .find({ email })
+          .toArray();
         res.send(result);
       } catch (error) {
         res.status(500).send({ message: "Server Error", error });
       }
     });
-    //charity:   my req delete 
+    //charity:   my req delete
     app.delete("/donationrequests/:id", async (req, res) => {
       const id = req.params.id;
       try {
-        const result = await db.collection("donationReq").deleteOne({ _id: new ObjectId(id) });
+        const result = await db
+          .collection("donationReq")
+          .deleteOne({ _id: new ObjectId(id) });
         res.send(result);
       } catch (err) {
         res.status(500).send({ error: "Failed to delete request" });
       }
     });
-//   Charity :  accepted donation req for charity 
+    //   Charity :  accepted donation req for charity
     app.get("/donationrequests/accepted", async (req, res) => {
       const email = req.query.email;
-      const result = await db.collection("donationReq").find({ email, status: "assigned" }).toArray();
+      const result = await db
+        .collection("donationReq")
+        .find({ email, status: "assigned" })
+        .toArray();
       res.send(result);
-    }); 
-    // charity : confirm pick up 
+    });
+    // charity : confirm pick up
     app.patch("/donationrequests/pickup/:id", async (req, res) => {
       const id = req.params.id;
-    
+
       try {
         const result = await db.collection("donationReq").updateOne(
-          { _id: new ObjectId(id) },  // ✅ এটা objectId বানানো হলো
+          { _id: new ObjectId(id) }, 
           { $set: { status: "Picked Up" } }
         );
-    
+
         res.send(result);
       } catch (error) {
         console.error("Error updating pickup status:", error);
         res.status(500).send({ message: "Something went wrong." });
       }
     });
-    
-    
-    
-    
+    // charity :  Recieved donation
+    // Get all donations with status "Picked Up"
+    app.get("/donationrequests/pickedup", async (req, res) => {
+      try {
+        const result = await db.collection("donationReq")
+          .find({ status: "Picked Up" })
+          .toArray();
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ error: "Failed to get picked up donations" });
+      }
+    });
+
+    // review
+    app.post("/reviews", async (req, res) => {
+      try {
+        const review = req.body;
+        const result = await db.collection("reviews").insertOne(review);
+        res.send(result);
+      } catch (error) {
+        console.error("Failed to post review:", error);
+        res.status(500).send({ error: "Failed to post review" });
+      }
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
