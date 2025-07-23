@@ -42,7 +42,7 @@ async function run() {
     const db = client.db("looplate");
     const donationsCollection = db.collection("donations");
     const userCollection = db.collection("users");
-    const donationRequestsCollection =db.collection("donationReq")
+    const donationRequestsCollection = db.collection("donationReq");
     /* landing page feature section  */
     app.get("/fourcard", async (req, res) => {
       const donations = await donationsCollection
@@ -261,7 +261,7 @@ async function run() {
       const result = await donationRequestsCollection.insertOne(request);
       res.send(result);
     });
-    // post a review 
+    // post a review
     app.post("/reviews", async (req, res) => {
       try {
         const review = req.body;
@@ -271,7 +271,7 @@ async function run() {
         res.status(500).send({ error: "Failed to post review" });
       }
     });
-    // review 
+    // review
     app.get("/reviews", async (req, res) => {
       const { donationId } = req.query;
       try {
@@ -285,27 +285,46 @@ async function run() {
       }
     });
 
-    //  donation details page add favourite for user + charity 
+    //  donation details page add favourite for user + charity
     app.post("/favorites", async (req, res) => {
       try {
         const favorite = req.body;
         // Optional: Prevent duplicate favorites by same user and donation
         const exists = await db.collection("favorites").findOne({
           email: favorite.email,
-          donationId: favorite.donationId
+          donationId: favorite.donationId,
         });
-    
+
         if (exists) {
-          return res.status(400).send({ message: "Already added to favorites" });
+          return res
+            .status(400)
+            .send({ message: "Already added to favorites" });
         }
-    
+
         const result = await db.collection("favorites").insertOne(favorite);
         res.send(result);
       } catch (err) {
         res.status(500).send({ error: "Failed to add favorite" });
       }
     });
-    
+
+    // User : GET all favorites for a specific user
+    app.get("/favorites", async (req, res) => {
+      const email = req.query.email;
+      const favorites = await db
+        .collection("favorites")
+        .find({ email })
+        .toArray();
+      res.send(favorites);
+    });
+    // user : DELETE a favorite
+    app.delete("/favorites/:id", async (req, res) => {
+      const id = req.params.id;
+      const result = await db
+        .collection("favorites")
+        .deleteOne({ _id: new ObjectId(id) });
+      res.send(result);
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
