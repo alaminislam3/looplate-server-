@@ -184,6 +184,62 @@ async function run() {
       });
       res.send(result);
     });
+    /* New > Restaurant : Requested donation page   */
+    app.get("/restaurant-donation-requests", async (req, res) => {
+      try {
+        const requests = await db.collection("donationReq").find().toArray();
+
+        res.send(requests);
+      } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to fetch requests" });
+      }
+    });
+     // ✅ PATCH: Accept or Reject a request
+     app.patch("/donation-requests/:id", async (req, res) => {
+      try {
+        const { id } = req.params;
+        const { action, donationTitle } = req.body;
+
+        if (!id || !action || !donationTitle) {
+          return res.status(400).json({ error: "Missing fields" });
+        }
+
+        if (action === "accept") {
+          // 1. Accept this request
+          await db.collection("donationReq").updateOne(
+            { _id: new ObjectId(id) },
+            { $set: { status: "Accepted" } }
+          );
+
+          // 2. Reject all other requests for same donation
+          await db.collection("donationReq").updateMany(
+            {
+              donationtitle: donationTitle,
+              _id: { $ne: new ObjectId(id) },
+            },
+            { $set: { status: "Rejected" } }
+          );
+        } else if (action === "reject") {
+          // Just reject this one
+          await db.collection("donationReq").updateOne(
+            { _id: new ObjectId(id) },
+            { $set: { status: "Rejected" } }
+          );
+        } else {
+          return res.status(400).json({ error: "Invalid action" });
+        }
+
+        res.send({ message: "Status updated successfully" });
+      } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to update status" });
+      }
+    });
+
+
+
+
     // Admin:  data for manage donation page
     app.get("/donations-with-quantity", async (req, res) => {
       try {
@@ -579,7 +635,7 @@ async function run() {
         res.status(500).send({ error: "Failed to reject request" });
       }
     });
-// admin : manage req (show all charity req)
+    // admin : manage req (show all charity req)
     app.get("/admindonationrequests", async (req, res) => {
       try {
         const result = await db.collection("donationReq").find().toArray();
@@ -592,17 +648,40 @@ async function run() {
     app.delete("/admindonationrequests/:id", async (req, res) => {
       const id = req.params.id;
       try {
-        const result = await db.collection("donationReq").deleteOne({ _id: new ObjectId(id) });
+        const result = await db
+          .collection("donationReq")
+          .deleteOne({ _id: new ObjectId(id) });
         res.send(result);
       } catch (err) {
         res.status(500).send({ error: "Failed to delete request" });
       }
     });
-    
-    
 
+    // homepage : latest charity request
+    // GET /latest-charity-requests
+    app.get("/latest-charity-requests", async (req, res) => {
+      const charityRequests = await db
+        .collection("charityreq")
+        .find()
+        .sort({ _id: -1 })
+        .limit(3)
+        .toArray();
 
+      const enriched = await Promise.all(
+        charityRequests.map(async (req) => {
+          const user = await db
+            .collection("users")
+            .findOne({ email: req.email });
+          return {
+            ...req,
+            image:
+              user?.photoURL || "https://i.ibb.co/2sWgZgZ/default-charity.png", // fallback
+          };
+        })
+      );
 
+      res.send(enriched);
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
